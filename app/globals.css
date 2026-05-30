@@ -1,0 +1,75 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --color-surface: #F7FAF8;
+    --color-ink: #111827;
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    @apply bg-surface text-ink font-sans;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+}
+
+@layer components {
+  /* Input base — always white, always grey text */
+  .field-input {
+    @apply w-full rounded-input border border-grey-border bg-white px-3 py-2 text-sm text-grey-500 outline-none transition-colors;
+  }
+
+  .field-input:focus {
+    @apply border-sage-400 text-ink;
+  }
+
+  .field-input::placeholder {
+    @apply text-grey-300;
+  }
+
+  /* Primary button */
+  .btn-primary {
+    @apply inline-flex items-center justify-center rounded-btn bg-ink px-4 py-2.5 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50;
+  }
+
+  /* Sage button */
+  .btn-sage {
+    @apply inline-flex items-center justify-center rounded-btn bg-sage-600 px-4 py-2.5 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50;
+  }
+
+  /* Ghost button */
+  .btn-ghost {
+    @apply inline-flex items-center justify-center rounded-btn px-4 py-2.5 text-sm font-medium text-grey-500 transition-colors hover:bg-grey-light hover:text-ink;
+  }
+
+  /* Card */
+  .card {
+    @apply rounded-card border border-grey-border bg-white shadow-card;
+  }
+
+  /* Status badge */
+  .badge {
+    @apply inline-flex items-center rounded-pill px-2.5 py-0.5 text-xs font-medium;
+  }
+
+  .badge-sage {
+    @apply badge bg-sage-50 text-sage-900;
+  }
+
+  .badge-terracotta {
+    @apply badge bg-terracotta-100 text-terracotta-900;
+  }
+
+  .badge-grey {
+    @apply badge bg-grey-light text-grey-500;
+  }
+}

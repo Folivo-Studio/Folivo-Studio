@@ -1,0 +1,47 @@
+# fly.toml — Folivo production deployment
+# Deploy with: fly deploy
+
+app = "folivo-studio"
+primary_region = "lhr"       # London — closest to EU creative studio audience
+
+[build]
+  dockerfile = "Dockerfile"
+  [build.args]
+    NEXT_PUBLIC_APP_URL = "https://folivo.studio"
+
+[env]
+  NODE_ENV        = "production"
+  PORT            = "3000"
+  NEXT_PUBLIC_APP_URL = "https://folivo.studio"
+
+[http_service]
+  internal_port       = 3000
+  force_https         = true
+  auto_stop_machines  = "stop"
+  auto_start_machines = true
+  min_machines_running = 1
+  processes           = ["app"]
+
+  [http_service.concurrency]
+    type       = "requests"
+    soft_limit = 200
+    hard_limit = 250
+
+[[vm]]
+  size   = "shared-cpu-1x"
+  memory = "512mb"
+
+# Health check
+[[http_service.checks]]
+  grace_period = "10s"
+  interval     = "30s"
+  method       = "GET"
+  timeout      = "5s"
+  path         = "/api/health"
+
+# Secrets are set via: fly secrets set KEY=value
+# Required:
+#   DATABASE_URL         — Fly Postgres attachment sets this automatically
+#   SESSION_SECRET       — fly secrets set SESSION_SECRET=$(openssl rand -base64 32)
+#   RESEND_API_KEY       — fly secrets set RESEND_API_KEY=re_xxxx
+#   EMAIL_FROM           — fly secrets set EMAIL_FROM="Folivo <noreply@folivo.studio>"
