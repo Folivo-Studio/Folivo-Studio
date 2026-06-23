@@ -215,8 +215,17 @@ export default function BrandPage() {
                 type="text"
                 value={color.hex}
                 onChange={(e) => {
-                  const val = e.target.value;
+                  let val = e.target.value;
+                  if (!val.startsWith("#")) val = "#" + val;
+                  val = val.slice(0, 7);
                   if (/^#[0-9A-Fa-f]{0,6}$/.test(val)) updateColor(color.id, val);
+                }}
+                onPaste={(e) => {
+                  e.preventDefault();
+                  let text = e.clipboardData.getData("text").trim().replace(/\s/g, "");
+                  if (!text.startsWith("#")) text = "#" + text;
+                  text = text.slice(0, 7);
+                  if (/^#[0-9A-Fa-f]{6}$/.test(text)) updateColor(color.id, text);
                 }}
                 className="field-input w-28 font-mono text-xs"
                 style={{ background: "#FFFFFF", color: "#6B7280" }}

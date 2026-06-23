@@ -30,7 +30,7 @@ export async function createClient(input: {
       email: clients.email,
     });
 
-  return { ...row, projectCount: 0 };
+  return { ...row, projectCount: 0, projects: [] };
 }
 
 export async function createProject(input: {

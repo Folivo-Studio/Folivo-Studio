@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import TopBar from "@/app/dashboard/_components/top-bar";
-import type { ClientRow } from "@/lib/queries/clients";
+import type { ClientRow, ClientProject } from "@/lib/queries/clients";
 
 interface ClientsShellProps {
   studioName: string;
@@ -11,8 +10,24 @@ interface ClientsShellProps {
   hasNotifications?: boolean;
 }
 
+const STATUS_LABELS: Record<string, string> = {
+  active: "Active",
+  awaiting_feedback: "In Review",
+  frozen: "Frozen",
+  complete: "Complete",
+};
+
+const STATUS_COLORS: Record<string, string> = {
+  active: "#7C9E8A",
+  awaiting_feedback: "#C05C35",
+  frozen: "#9CA3AF",
+  complete: "#6B7280",
+};
+
 export default function ClientsShell({ studioName, clients, hasNotifications = false }: ClientsShellProps) {
   const [search, setSearch] = useState("");
+  const [selectedClient, setSelectedClient] = useState<ClientRow | null>(null);
+  const [copiedToken, setCopiedToken] = useState<string | null>(null);
 
   const filtered = clients.filter((c) => {
     const q = search.toLowerCase().trim();
@@ -22,6 +37,14 @@ export default function ClientsShell({ studioName, clients, hasNotifications = f
       c.email.toLowerCase().includes(q)
     );
   });
+
+  function copyPortalLink(project: ClientProject) {
+    const url = `${window.location.origin}/portal/${project.portalToken}`;
+    navigator.clipboard.writeText(url).then(() => {
+      setCopiedToken(project.portalToken);
+      setTimeout(() => setCopiedToken(null), 2000);
+    });
+  }
 
   return (
     <div className="min-h-screen bg-surface">
@@ -110,12 +133,14 @@ export default function ClientsShell({ studioName, clients, hasNotifications = f
                             : `${client.projectCount} project${client.projectCount !== 1 ? "s" : ""}`}
                         </td>
                         <td className="px-5 py-3.5 text-right">
-                          <Link
-                            href={`/dashboard?client=${client.id}`}
-                            className="text-[11px] font-medium text-sage-600 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sage-900"
-                          >
-                            View Projects →
-                          </Link>
+                          {client.projectCount > 0 && (
+                            <button
+                              onClick={() => setSelectedClient(client)}
+                              className="text-[11px] font-medium text-sage-600 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sage-900"
+                            >
+                              View Projects →
+                            </button>
+                          )}
                         </td>
                       </tr>
                     ))}
@@ -126,6 +151,78 @@ export default function ClientsShell({ studioName, clients, hasNotifications = f
           </>
         )}
       </main>
+
+      {/* Slide-over panel */}
+      {selectedClient && (
+        <>
+          {/* Backdrop */}
+          <div
+            className="fixed inset-0 z-40 bg-black/20"
+            onClick={() => setSelectedClient(null)}
+          />
+
+          {/* Panel */}
+          <div className="fixed inset-y-0 right-0 z-50 flex w-full max-w-sm flex-col bg-white shadow-xl">
+            {/* Header */}
+            <div className="flex items-center justify-between border-b border-grey-border px-5 py-4">
+              <div>
+                <p className="text-sm font-semibold text-ink">{selectedClient.name}</p>
+                <p className="mt-0.5 text-[11px] text-grey-400">{selectedClient.email}</p>
+              </div>
+              <button
+                onClick={() => setSelectedClient(null)}
+                className="flex h-7 w-7 items-center justify-center rounded-full text-grey-400 hover:bg-grey-light hover:text-ink transition-colors"
+              >
+                <ClearIcon />
+              </button>
+            </div>
+
+            {/* Project list */}
+            <div className="flex-1 overflow-y-auto px-5 py-4">
+              <p className="mb-3 text-[11px] font-medium uppercase tracking-wide text-grey-400">
+                {selectedClient.projectCount} Project{selectedClient.projectCount !== 1 ? "s" : ""}
+              </p>
+              <div className="flex flex-col gap-2">
+                {selectedClient.projects.map((project) => (
+                  <div
+                    key={project.id}
+                    className="flex items-center justify-between rounded-[8px] border border-grey-border bg-surface px-4 py-3"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-ink">{project.name}</p>
+                      <div className="mt-1 flex items-center gap-1.5">
+                        <span
+                          className="h-1.5 w-1.5 rounded-full"
+                          style={{ backgroundColor: STATUS_COLORS[project.status] ?? "#9CA3AF" }}
+                        />
+                        <span className="text-[11px] text-grey-400">
+                          {STATUS_LABELS[project.status] ?? project.status}
+                        </span>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => copyPortalLink(project)}
+                      className="ml-3 shrink-0 flex items-center gap-1.5 rounded-[6px] border border-grey-border bg-white px-2.5 py-1.5 text-[11px] font-medium text-grey-500 hover:border-grey-400 hover:text-ink transition-colors"
+                    >
+                      {copiedToken === project.portalToken ? (
+                        <>
+                          <CheckIcon />
+                          Copied
+                        </>
+                      ) : (
+                        <>
+                          <LinkIcon />
+                          Copy link
+                        </>
+                      )}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -144,6 +241,23 @@ function ClearIcon() {
     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <line x1="18" y1="6" x2="6" y2="18" />
       <line x1="6" y1="6" x2="18" y2="18" />
+    </svg>
+  );
+}
+
+function LinkIcon() {
+  return (
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+    </svg>
+  );
+}
+
+function CheckIcon() {
+  return (
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <polyline points="20 6 9 17 4 12" />
     </svg>
   );
 }
